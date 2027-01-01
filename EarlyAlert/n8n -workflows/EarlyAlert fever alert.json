@@ -1,0 +1,152 @@
+{
+  "name": "EarlyAlert fever alert",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "78634b1c-9b9f-47ff-a041-142bdfdcc178",
+        "authentication": "headerAuth",
+        "options": {}
+      },
+      "id": "46aa19af-38e0-4bdb-b70d-3f4a924133ff",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -32,
+        -192
+      ],
+      "webhookId": "78634b1c-9b9f-47ff-a041-142bdfdcc178",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "yLohTl8nWJkGqJ0x",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://YOUR_PROJECT.supabase.co/rest/v1/rpc/get_area_summary",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "apikey",
+              "value": "YOUR_SUPABASE_PUBLISHABLE_KEY"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ p_pincode: $json.body.record.pincode }) }}",
+        "options": {}
+      },
+      "id": "6305d6bc-d7d4-47fb-83cf-2dd0b3bb7223",
+      "name": "Get area summary",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        208,
+        -192
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const pin = String($('Webhook').first().json.body.record.pincode);\nconst fever = $input.first().json.symptoms?.fever || 0;\n// din IST ke hisaab se\nconst today = new Date(Date.now() + 19800000).toISOString().slice(0, 10);\nconst memory = $getWorkflowStaticData('global');\n\n// 10 se kam, ya aaj is pincode ka alert ja chuka hai: yahin ruk jao\nif (fever < 10 || memory[pin] === today) return [];\nmemory[pin] = today;\nreturn [{ json: { pincode: pin, fever } }];"
+      },
+      "id": "1e1a7592-e815-47cc-ba52-8c28211cf179",
+      "name": "Check threshold",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        -192
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "Jee_Quizbot",
+        "text": "=⚠️ EarlyAlert: pincode {{ $json.pincode }} mein fever ke reports badh rahe hain.\nPichhle 24 ghante mein {{ $json.fever }} fever reports.\nYeh self-reported data hai, diagnosis nahi. Basic precautions lein.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "dde8eab6-3b9c-4a6a-8c93-a6476ec49842",
+      "name": "Send Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        688,
+        -192
+      ],
+      "webhookId": "466d0433-8683-4646-a15d-8c3fb315bcd2",
+      "credentials": {
+        "telegramApi": {
+          "id": "RFV3vQyFBDzoIeK4",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        288,
+        -416
+      ],
+      "typeVersion": 1,
+      "id": "1bb46c6e-0632-46e3-862e-8f81a10121c5",
+      "name": "Sticky Note"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Get area summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get area summary": {
+      "main": [
+        [
+          {
+            "node": "Check threshold",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check threshold": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "dbdf803a-80d2-49f9-84ed-b54f31319f9a",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "58e9fa670539e9e46e8cf59cfdb71c479b3ba4723edef31e6562c14f802eb781"
+  },
+  "nodeGroups": [],
+  "id": "AaPFOfG91L7fiVt3",
+  "tags": []
+}
